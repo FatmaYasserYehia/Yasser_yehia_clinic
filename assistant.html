@@ -145,6 +145,9 @@ tr:hover td{background:#fafbfc;}
 .empty-icon svg{width:28px;height:28px;color:var(--gray-l);}
 .empty-text{font-size:15px;color:var(--gray);}
 
+.pay-box{background:var(--green-l);border:1.5px solid #a5d6a7;border-radius:10px;padding:14px;margin-bottom:16px;}
+.pay-input{flex:1;padding:10px 12px;border:1.5px solid #a5d6a7;border-radius:8px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;outline:none;background:#fff;}
+.pay-input:focus{border-color:var(--green);}
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;z-index:9999;transition:transform .4s;box-shadow:0 8px 24px rgba(0,0,0,.2);}
 .toast.show{transform:translateX(-50%) translateY(0);}
@@ -449,6 +452,17 @@ async function markEntered(id){
 function openModal(id, autoSend=false){
   const a = allAppointments.find(ap=>ap.id===id);
   if(!a) return;
+    let paySection = '';
+  if(a.status !== 'cancelled'){
+    paySection = `<div class="pay-box">
+      <div class="notes-label">💰 المبلغ المدفوع (ج.م)</div>
+      <div style="display:flex;gap:8px;">
+        <input type="number" min="0" step="any" inputmode="decimal" class="pay-input" id="modal-pay" value="${a.amount_paid ?? ''}" placeholder="مثال: 300"/>
+        <button class="action-btn ab-enter" style="padding:10px 18px;" onclick="savePayment('${a.id}')">حفظ</button>
+      </div>
+      ${a.paid_at ? `<div style="font-size:11px;color:var(--gray);margin-top:6px;">تم التسجيل: ${new Date(a.paid_at).toLocaleString('ar-EG')}</div>` : ''}
+    </div>`;
+  }
   document.getElementById('modal-name').textContent = a.patient_name;
 
   const date = new Date(a.preferred_date).toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
@@ -480,6 +494,7 @@ function openModal(id, autoSend=false){
       <div class="info-label">الشكوى الطبية</div>
       <div class="complaint-text">${a.complaint}</div>
     </div>
+    ${paySection}
     ${notesSection}
     ${rxSection}
   `;
@@ -495,6 +510,20 @@ async function saveNotes(id){
   const { error } = await sb.from('appointments').update({assistant_notes:notes}).eq('id',id);
   if(error){ showToast('خطأ','error'); return; }
   showToast('تم حفظ الملاحظات ✓','success');
+  loadAppointments();
+}
+
+ async function savePayment(id){
+  const a = allAppointments.find(x => x.id === id);
+  const raw = document.getElementById('modal-pay').value.trim();
+  const amt = raw === '' ? null : Number(raw);
+  if(amt !== null && (isNaN(amt) || amt < 0)){ showToast('اكتب مبلغ صحيح','error'); return; }
+  const { error } = await sb.from('appointments').update({
+    amount_paid: amt,
+    paid_at: amt === null ? null : (a && a.paid_at) || new Date().toISOString()
+  }).eq('id', id);
+  if(error){ showToast('خطأ في حفظ المبلغ','error'); console.error(error); return; }
+  showToast('تم تسجيل المبلغ ✓','success');
   loadAppointments();
 }
 

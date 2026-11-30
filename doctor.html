@@ -176,6 +176,20 @@ body{font-family:'Cairo',sans-serif;background:var(--off);color:#1e293b;directio
 .tab{flex:1;padding:10px;text-align:center;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer;border-radius:8px;transition:all .25s;}
 .tab.active{background:var(--navy);color:#fff;}
 
+.earn-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.earn-card{background:linear-gradient(135deg,var(--navy),var(--blue-mid));color:#fff;border-radius:12px;padding:20px 24px;}
+.earn-card .l{font-size:12px;opacity:.75;}
+.earn-card .n{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;margin-top:4px;}
+.earn-card .c{font-size:11px;opacity:.7;margin-top:2px;}
+.earn-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.earn-controls .tabs{margin:0;flex:1;min-width:240px;}
+.earn-controls input{padding:10px 14px;border:1.5px solid var(--gray-l);border-radius:8px;font-family:'Cairo',sans-serif;font-size:14px;background:#fff;}
+.earn-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--gray-l);border-radius:12px;overflow:hidden;}
+.earn-table th{background:var(--off);padding:12px 16px;text-align:right;font-size:12px;color:var(--gray);}
+.earn-table td{padding:12px 16px;font-size:14px;border-top:1px solid var(--gray-l);}
+.earn-table tfoot td{font-weight:800;background:var(--green-l);color:var(--green);}
+@media(max-width:768px){.earn-cards{grid-template-columns:1fr;}}
+
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:13px 26px;border-radius:8px;font-size:14px;font-weight:600;z-index:9999;transition:transform .4s;box-shadow:0 8px 24px rgba(0,0,0,.25);}
 .toast.show{transform:translateX(-50%) translateY(0);}
@@ -186,49 +200,39 @@ body{font-family:'Cairo',sans-serif;background:var(--off);color:#1e293b;directio
 @media(max-width:768px){.sidebar{display:none;}.main{margin-right:0;padding:20px;}}
 
 /* ============ PRESCRIPTION PRINT SHEET (matches Dr. Yasser Yehia's paper pad) ============ */
-#rx-print-overlay{
-  display:none;position:fixed;inset:0;background:rgba(10,20,40,.65);z-index:10000;
-  overflow:auto;padding:80px 16px 32px;
-}
+/* ============ PRESCRIPTION PRINT SHEET (A5, matches paper pad) ============ */
+#rx-print-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,40,.7);z-index:10000;overflow:auto;padding:100px 16px 32px;}
 #rx-print-overlay.open{display:block;}
-.rx-print-toolbar{
-  position:fixed;top:16px;left:50%;transform:translateX(-50%);
-  display:flex;gap:12px;z-index:10001;
-  background:#fff;padding:10px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);
-}
-.rx-print-toolbar button{
-  padding:11px 24px;border-radius:8px;border:none;font-family:'Cairo',sans-serif;
-  font-size:14px;font-weight:700;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:8px;
-}
-.rx-print-toolbar .btn-do-print{background:var(--green);color:#fff;}
-.rx-print-toolbar .btn-do-print:hover{background:#1b5e20;}
-.rx-print-toolbar .btn-close-preview{background:var(--off);color:var(--navy);}
-.rx-print-toolbar .btn-close-preview:hover{background:var(--gray-l);}
-.rx-sheet{
-  width:210mm;min-height:297mm;margin:0 auto;background:#fff;
-  padding:14mm 14mm 10mm;font-family:'Cairo',sans-serif;color:#111;direction:rtl;
-  position:relative;box-shadow:0 10px 50px rgba(0,0,0,.4);
-}
-.rx-sheet-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--navy);padding-bottom:14px;margin-bottom:22px;}
-.rx-sheet-doctor-name{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--navy);}
-.rx-sheet-titles{margin-top:8px;font-size:11.5px;line-height:2;color:#333;font-weight:600;}
-.rx-sheet-logo{width:64px;height:64px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:26px;font-weight:700;flex-shrink:0;}
-.rx-sheet-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;}
-.rx-sheet-meta-item{display:flex;align-items:center;gap:6px;}
-.rx-sheet-meta-label{font-weight:700;color:var(--navy);}
-.rx-sheet-meta-value{border-bottom:1px solid #999;padding:0 6px 2px;min-width:120px;display:inline-block;}
-.rx-sheet-consult-day{font-size:12px;color:#555;margin-bottom:18px;}
-.rx-sheet-body{display:flex;gap:18px;min-height:340px;}
-.rx-symbol{font-family:'Playfair Display',serif;font-size:46px;font-weight:700;color:var(--navy);line-height:1;flex-shrink:0;}
-.rx-sheet-lines{flex:1;font-size:15px;line-height:2.6;white-space:pre-wrap;background-image:repeating-linear-gradient(transparent,transparent 38px,#ddd 39px);padding-top:4px;}
-.rx-sheet-footer{position:absolute;bottom:10mm;left:14mm;right:14mm;border-top:1.5px solid var(--navy);padding-top:10px;text-align:center;font-size:11px;color:#333;line-height:1.9;}
+.rx-print-toolbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;z-index:10001;background:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:96vw;}
+.rx-print-toolbar label{font-size:12px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:5px;}
+.rx-print-toolbar input[type=text]{padding:8px 10px;border:1.5px solid var(--gray-l);border-radius:8px;font-family:'Cairo',sans-serif;font-size:13px;width:150px;}
+.rx-print-toolbar button{padding:10px 22px;border-radius:8px;border:none;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-do-print{background:var(--green);color:#fff;}
+.btn-close-preview{background:var(--off);color:var(--navy);}
+
+.rx-sheet{position:relative;width:148mm;height:198mm;margin:0 auto;background:#fff;overflow:hidden;direction:rtl;color:#111;box-shadow:0 10px 50px rgba(0,0,0,.45);}
+.rx-sheet img{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.rx-sheet.no-bg img{display:none;}
+.rx-f{position:absolute;font-family:'Cairo',sans-serif;font-weight:600;font-size:3.6mm;line-height:1;display:flex;align-items:flex-end;justify-content:center;white-space:nowrap;overflow:hidden;padding-bottom:.7mm;}
+/* ↓↓ مواضع الحقول (نسبة مئوية من الورقة) — لو عايز تحرك حاجة عدّل الأرقام دي ↓↓ */
+.f-name{left:53.4%;width:30.4%;top:20%;height:2.7%;justify-content:flex-start;}
+.f-age {left:36.7%;width:8.2%;top:20%;height:2.7%;}
+.f-dd  {left:23.8%;width:3.9%;top:20.8%;height:2.7%;}
+.f-mm  {left:18.7%;width:3.9%;top:20.8%;height:2.7%;}
+.f-yy  {left:13.7%;width:3.9%;top:20.8%;height:2.7%;}
+.f-dx  {left:10.1%;width:70.2%;top:23.7%;height:2.7%;justify-content:flex-start;}
+.f-cd  {left:59.3%;width:19.5%;top:87.1%;height:2.7%;}
+.f-rx  {left:9.4%;width:81.9%;top:36.5%;height:41%;display:block;white-space:normal;font-size:4.4mm;line-height:1.75;font-weight:600;padding:0;}
+.f-rx div{min-height:1em;}
+
 @media print{
-  body *{visibility:hidden;}
-  #rx-print-overlay, #rx-print-overlay *{visibility:visible;}
-  #rx-print-overlay{display:block;position:fixed;top:0;left:0;right:0;background:#fff;padding:0;}
-  .rx-print-toolbar{display:none;}
-  .rx-sheet{box-shadow:none;margin:0;width:100%;min-height:100vh;padding:10mm 14mm;}
-  @page{size:A4;margin:0;}
+  @page{size:A5 portrait;margin:0;}
+  html,body{margin:0!important;padding:0!important;background:#fff!important;}
+  #app,#login-screen,.toast{display:none!important;}
+  #rx-print-overlay{display:block;position:absolute;top:0;left:0;width:148mm;background:#fff;padding:0;overflow:visible;}
+  .rx-print-toolbar{display:none!important;}
+  .rx-sheet{box-shadow:none;margin:0;}
+  .rx-sheet,.rx-sheet img{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 }
 </style>
 </head>
@@ -276,6 +280,10 @@ body{font-family:'Cairo',sans-serif;background:var(--off);color:#1e293b;directio
         انتهت الجلسات
       </div>
       <div class="nav-section">عام</div>
+      <div class="nav-item" onclick="setDrTab('earnings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+         الأرباح
+      </div>
       <div class="nav-item" onclick="setDrTab('all')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         كل المرضى
@@ -361,40 +369,23 @@ body{font-family:'Cairo',sans-serif;background:var(--off);color:#1e293b;directio
 <!-- ============ PRINT PREVIEW OVERLAY — matches Dr. Yasser Yehia's paper prescription pad ============ -->
 <div id="rx-print-overlay">
   <div class="rx-print-toolbar">
-    <button class="btn-do-print" onclick="window.print()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-      طباعة الآن
-    </button>
+    <label>السن <input type="text" id="pf-age" style="width:60px" oninput="refreshSheet()"></label>
+    <label>التشخيص <input type="text" id="pf-dx" oninput="refreshSheet()"></label>
+    <label>الاستشارة يوم <input type="text" id="pf-cd" style="width:100px" oninput="refreshSheet()"></label>
+    <label><input type="checkbox" id="pf-bg" checked onchange="refreshSheet()"> طباعة تصميم الورقة</label>
+    <button class="btn-do-print" onclick="window.print()">🖨 طباعة A5</button>
     <button class="btn-close-preview" onclick="closePrintPreview()">إغلاق ✕</button>
   </div>
-  <div class="rx-sheet">
-    <div class="rx-sheet-header">
-      <div>
-        <div class="rx-sheet-doctor-name">د. ياسر يحيى</div>
-        <div class="rx-sheet-titles">
-          استشاري جراحة الأوعية الدموية والقدم السكري<br/>
-          استشاري توسيع الشرايين بالبالون وتركيب الدعامات<br/>
-          استشاري علاج دوالي الساقين
-        </div>
-      </div>
-      <div class="rx-sheet-logo">ي</div>
-    </div>
-
-    <div class="rx-sheet-meta">
-      <div class="rx-sheet-meta-item"><span class="rx-sheet-meta-label">الاسم:</span><span class="rx-sheet-meta-value" id="print-patient-name"></span></div>
-      <div class="rx-sheet-meta-item"><span class="rx-sheet-meta-label">التاريخ:</span><span class="rx-sheet-meta-value" id="print-date"></span></div>
-    </div>
-    <div class="rx-sheet-consult-day">الإستشارة يوم: <span id="print-consult-day">___________</span></div>
-
-    <div class="rx-sheet-body">
-      <div class="rx-symbol">Rx</div>
-      <div class="rx-sheet-lines" id="print-rx-text"></div>
-    </div>
-
-    <div class="rx-sheet-footer">
-      الإسكندرية: سموحة - ميدان فيكتور عمانويل - أبراج القطن - برج (1) الدور الثاني شقة (204)<br/>
-      تليفون: 034277348 &nbsp;|&nbsp; محمول: 01224611011
-    </div>
+  <div class="rx-sheet" id="rx-sheet">
+    <img src="rx-paper.jpg" alt="">
+    <div class="rx-f f-name" id="sh-name"></div>
+    <div class="rx-f f-age"  id="sh-age"></div>
+    <div class="rx-f f-dd"   id="sh-dd"></div>
+    <div class="rx-f f-mm"   id="sh-mm"></div>
+    <div class="rx-f f-yy"   id="sh-yy"></div>
+    <div class="rx-f f-dx"   id="sh-dx"></div>
+    <div class="rx-f f-rx"   id="sh-rx"></div>
+    <div class="rx-f f-cd"   id="sh-cd"></div>
   </div>
 </div>
 
@@ -472,13 +463,14 @@ function setDrTab(tab){
   currentDrTab = tab;
   document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
   event.currentTarget.classList.add('active');
-  const titles = {waiting:'المرضى بالعيادة الآن',today:'مواعيد اليوم',done:'الجلسات المكتملة',all:'كل المرضى'};
+  const titles = {waiting:'المرضى بالعيادة الآن',today:'مواعيد اليوم',done:'الجلسات المكتملة',all:'كل المرضى',earnings:'الأرباح'};
   document.getElementById('queue-title').textContent = titles[tab]||'المرضى';
   renderList();
 }
 
 function renderList(){
   const today = new Date().toISOString().split('T')[0];
+  if(currentDrTab==='earnings'){ renderEarnings(); return; }
   let list = allData;
   if(currentDrTab==='waiting') list = allData.filter(a=>a.status==='entered');
   else if(currentDrTab==='today') list = allData.filter(a=>a.preferred_date===today);
@@ -555,6 +547,7 @@ function buildPatientCard(a){
           إرسال الوصفة للمساعد
         </button>
         <button class="btn-done" onclick="markDone('${a.id}')">إنهاء الجلسة ✓</button>
+        <button class="btn-done" style="background:var(--blue-light);color:var(--blue);" onclick="printDraft('${a.id}')">🖨 معاينة وطباعة</button>
       </div>
     </div>`;
   }
@@ -705,24 +698,133 @@ function editRx(id){
 
 /* ============ PRINT PRESCRIPTION (matches paper pad template) ============ */
 
-function printRx(id){
-  const appt = allData.find(a=>a.id===id);
-  if(!appt || !appt.prescription){ showToast('لا توجد وصفة لطباعتها','error'); return; }
+/* ============ PRINT PRESCRIPTION (A5) ============ */
+let rxPrint = {};
 
-  document.getElementById('print-patient-name').textContent = appt.patient_name;
-  document.getElementById('print-date').textContent =
-    new Date(appt.prescription_sent_at || appt.done_at || Date.now()).toLocaleDateString('ar-EG',{year:'numeric',month:'2-digit',day:'2-digit'});
-  document.getElementById('print-consult-day').textContent =
-    appt.preferred_date ? new Date(appt.preferred_date).toLocaleDateString('ar-EG',{weekday:'long'}) : '___________';
-  document.getElementById('print-rx-text').textContent = appt.prescription;
-
+function openPrint(name, text, dateIso, consultIso){
+  const d = dateIso ? new Date(dateIso) : new Date();
+  rxPrint = {
+    name, text,
+    dd: String(d.getDate()).padStart(2,'0'),
+    mm: String(d.getMonth()+1).padStart(2,'0'),
+    yy: String(d.getFullYear()).slice(2)
+  };
+  const cd = document.getElementById('pf-cd');
+  if(!cd.dataset.touched) cd.value = consultIso ? new Date(consultIso).toLocaleDateString('ar-EG',{weekday:'long'}) : '';
   document.getElementById('rx-print-overlay').classList.add('open');
+  refreshSheet();
 }
+
+function printRx(id){
+  const a = allData.find(x => String(x.id) === String(id));
+  if(!a || !a.prescription){ showToast('لا توجد وصفة لطباعتها','error'); return; }
+  openPrint(a.patient_name, a.prescription, a.prescription_sent_at || a.done_at, a.preferred_date);
+}
+
+// طباعة من الصندوق قبل الإرسال
+function printDraft(id){
+  const a = allData.find(x => String(x.id) === String(id));
+  const ta = document.getElementById('rx-'+id);
+  if(!a || !ta || !ta.value.trim()){ showToast('اكتب الوصفة أولاً','error'); return; }
+  openPrint(a.patient_name, ta.value.trim(), null, a.preferred_date);
+}
+
+function refreshSheet(){
+  const set = (id,v) => { document.getElementById(id).textContent = v || ''; };
+  set('sh-name', rxPrint.name);
+  set('sh-age',  document.getElementById('pf-age').value);
+  set('sh-dd', rxPrint.dd); set('sh-mm', rxPrint.mm); set('sh-yy', rxPrint.yy);
+  set('sh-dx',   document.getElementById('pf-dx').value);
+  set('sh-cd',   document.getElementById('pf-cd').value);
+  document.getElementById('rx-sheet').classList.toggle('no-bg', !document.getElementById('pf-bg').checked);
+
+  const rx = document.getElementById('sh-rx');
+  rx.innerHTML = '';
+  (rxPrint.text || '').split('\n').forEach(line => {
+    const p = document.createElement('div');
+    p.dir = 'auto';                       // أدوية إنجليزي تتكتب يسار، والعربي يمين
+    p.textContent = line || '\u00A0';
+    rx.appendChild(p);
+  });
+
+  // تصغير الخط تلقائياً لو الوصفة طويلة
+  const fit = (el, prop, start, min) => {
+    let s = start; el.style.fontSize = s + 'mm';
+    while(s > min && (prop==='h' ? el.scrollHeight > el.clientHeight+1 : el.scrollWidth > el.clientWidth+1)){
+      s -= 0.2; el.style.fontSize = s + 'mm';
+    }
+  };
+  fit(rx, 'h', 4.4, 2.8);
+  ['sh-name','sh-dx','sh-cd','sh-age'].forEach(i => fit(document.getElementById(i), 'w', 3.6, 2.4));
+}
+
+document.addEventListener('input', e => { if(e.target.id === 'pf-cd') e.target.dataset.touched = '1'; });
 
 function closePrintPreview(){
   document.getElementById('rx-print-overlay').classList.remove('open');
+  const cd = document.getElementById('pf-cd'); cd.dataset.touched = ''; 
+  ['pf-age','pf-dx'].forEach(i => document.getElementById(i).value = '');
 }
+/* ============ EARNINGS (daily / monthly / yearly) ============ */
+const localYMD = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const payDate  = a => a.paid_at ? localYMD(new Date(a.paid_at)) : (a.preferred_date || '');
+const paidList = () => allData.filter(a => a.amount_paid !== null && a.amount_paid !== undefined && !isNaN(a.amount_paid) && a.status !== 'cancelled');
+const sumAmt   = arr => arr.reduce((s,a) => s + Number(a.amount_paid), 0);
+const fmtMoney = n => Number(n).toLocaleString('ar-EG') + ' ج.م';
 
+const _now = new Date();
+let earnMode = 'day';
+let earnValue = { day: localYMD(_now), month: localYMD(_now).slice(0,7), year: String(_now.getFullYear()) };
+
+function setEarnMode(m){ earnMode = m; renderEarnings(); }
+function setEarnValue(v){ if(v){ earnValue[earnMode] = v; renderEarnings(); } }
+
+function renderEarnings(){
+  const paid = paidList();
+  const t = localYMD(new Date());
+  const inDay   = paid.filter(a => payDate(a) === t);
+  const inMonth = paid.filter(a => payDate(a).startsWith(t.slice(0,7)));
+  const inYear  = paid.filter(a => payDate(a).startsWith(t.slice(0,4)));
+
+  const v = earnValue[earnMode];
+  const sel = paid.filter(a => payDate(a).startsWith(v));   // day / month / year all work with startsWith
+  const total = sumAmt(sel);
+
+  let head, rows;
+  if(earnMode === 'day'){
+    head = '<th>المريض</th><th>المبلغ</th>';
+    rows = sel.map(a => `<tr><td>${escapeHtml(a.patient_name)}</td><td>${fmtMoney(a.amount_paid)}</td></tr>`).join('');
+  } else {
+    const groups = {};
+    sel.forEach(a => { const k = earnMode==='month' ? payDate(a) : payDate(a).slice(0,7); (groups[k] = groups[k] || []).push(a); });
+    head = `<th>${earnMode==='month'?'اليوم':'الشهر'}</th><th>عدد المرضى</th><th>الإجمالي</th>`;
+    rows = Object.keys(groups).sort().map(k => {
+      const label = earnMode==='month'
+        ? new Date(k).toLocaleDateString('ar-EG',{weekday:'short',day:'numeric',month:'short'})
+        : new Date(k+'-01').toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+      return `<tr><td>${label}</td><td>${groups[k].length}</td><td>${fmtMoney(sumAmt(groups[k]))}</td></tr>`;
+    }).join('');
+  }
+
+  const inputType = {day:'date', month:'month', year:'number'}[earnMode];
+  const tab = (m,l) => `<div class="tab ${earnMode===m?'active':''}" onclick="setEarnMode('${m}')">${l}</div>`;
+  const colSpan = earnMode==='day' ? 1 : 2;
+
+  document.getElementById('patient-list').innerHTML = `
+    <div class="earn-cards">
+      <div class="earn-card"><div class="l">اليوم</div><div class="n">${fmtMoney(sumAmt(inDay))}</div><div class="c">${inDay.length} مريض</div></div>
+      <div class="earn-card"><div class="l">هذا الشهر</div><div class="n">${fmtMoney(sumAmt(inMonth))}</div><div class="c">${inMonth.length} مريض</div></div>
+      <div class="earn-card"><div class="l">هذه السنة</div><div class="n">${fmtMoney(sumAmt(inYear))}</div><div class="c">${inYear.length} مريض</div></div>
+    </div>
+    <div class="earn-controls">
+      <div class="tabs">${tab('day','يومي')}${tab('month','شهري')}${tab('year','سنوي')}</div>
+      <input type="${inputType}" value="${v}" ${inputType==='number'?'min="2020" max="2100"':''} onchange="setEarnValue(this.value)">
+    </div>
+    ${sel.length ? `<table class="earn-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="${colSpan}">الإجمالي (${sel.length} مريض)</td><td>${fmtMoney(total)}</td></tr></tfoot></table>`
+    : `<div class="empty-state"><div class="empty-title">لا توجد مدفوعات في هذه الفترة</div></div>`}
+  `;
+}
 // Notification for new patient entering
 function showNotif(appt){
   document.getElementById('notif-title').textContent = `🔴 مريض جديد دخل العيادة`;
