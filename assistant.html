@@ -148,6 +148,7 @@ tr:hover td{background:#fafbfc;}
 .pay-box{background:var(--green-l);border:1.5px solid #a5d6a7;border-radius:10px;padding:14px;margin-bottom:16px;}
 .pay-input{flex:1;padding:10px 12px;border:1.5px solid #a5d6a7;border-radius:8px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;outline:none;background:#fff;}
 .pay-input:focus{border-color:var(--green);}
+.status-followup{background:#fff3e0;color:var(--orange);}
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;z-index:9999;transition:transform .4s;box-shadow:0 8px 24px rgba(0,0,0,.2);}
 .toast.show{transform:translateX(-50%) translateY(0);}
@@ -227,6 +228,7 @@ tr:hover td{background:#fafbfc;}
         </div>
         <div class="topbar-actions">
           <div class="live-badge"><div class="live-dot"></div>مباشر</div>
+          <button class="btn-sm btn-blue" style="background:var(--green);" onclick="openAddModal()">＋ إضافة مريض</button>
           <button class="btn-sm btn-blue" onclick="loadAppointments()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
             تحديث
@@ -249,6 +251,7 @@ tr:hover td{background:#fafbfc;}
         <button class="filter-btn" onclick="setFilter('confirmed',this)">مؤكد</button>
         <button class="filter-btn" onclick="setFilter('entered',this)">دخل</button>
         <button class="filter-btn" onclick="setFilter('done',this)">مكتمل</button>
+        <button class="filter-btn" onclick="setFilter('followup',this)">متابعة</button>
         <button class="filter-btn" onclick="setFilter('cancelled',this)">ملغي</button>
         <input class="search-input" type="text" placeholder="بحث بالاسم أو الهاتف..." id="search-input" oninput="renderTable()"/>
       </div>
@@ -398,6 +401,7 @@ function renderTable(){
     entered:'<span class="status-badge status-entered">🏥 دخل</span>',
     done:'<span class="status-badge status-done">✅ مكتمل</span>',
     cancelled:'<span class="status-badge status-cancelled">✕ ملغي</span>',
+    followup:'<span class="status-badge status-followup">🔁 متابعة</span>',
   };
 
   const rows = filtered.map(a=>{
@@ -424,13 +428,14 @@ function renderTable(){
 function buildActions(a){
   const btns = [`<button class="action-btn ab-view" onclick="openModal('${a.id}')">عرض</button>`];
   if(a.status==='pending') btns.push(`<button class="action-btn ab-confirm" onclick="updateStatus('${a.id}','confirmed')">تأكيد</button>`);
-  if(a.status==='confirmed') btns.push(`<button class="action-btn ab-enter" onclick="markEntered('${a.id}')">دخل عيادة ▸</button>`);
-  if(a.status!=='cancelled'&&a.status!=='done') btns.push(`<button class="action-btn ab-cancel" onclick="updateStatus('${a.id}','cancelled')">إلغاء</button>`);
+  if(a.status==='confirmed' || a.status==='followup') btns.push(`<button class="action-btn ab-enter" onclick="markEntered('${a.id}')">دخل عيادة ▸</button>`);
+  if(a.status==='followup') btns.push(`<button class="action-btn ab-cancel" onclick="deleteFollowUp('${a.id}')">حذف</button>`);
+  else if(a.status!=='cancelled' && a.status!=='done') btns.push(`<button class="action-btn ab-cancel" onclick="updateStatus('${a.id}','cancelled')">إلغاء</button>`);
   return btns.join(' ');
 }
 
-async function updateStatus(id, status){
-  const upd = {status};
+async function updateStatus(id, status, extra={}){
+  const upd = {status, ...extra};
   if(status==='confirmed') upd.confirmed_at = new Date().toISOString();
   if(status==='entered')   upd.entered_at   = new Date().toISOString();
   if(status==='done')      upd.done_at      = new Date().toISOString();
@@ -441,10 +446,31 @@ async function updateStatus(id, status){
   loadAppointments();
 }
 
+async function deleteFollowUp(id){
+  if(!confirm('المريض ما حضرش؟ هيتم حذف حجز المتابعة.')) return;
+  const { error } = await sb.from('appointments').delete().eq('id',id).eq('status','followup');
+  if(error){ showToast('خطأ في الحذف: ' + error.message,'error'); return; }
+  closeModal();
+  showToast('تم حذف المتابعة ✓','success');
+  loadAppointments();
+}
+
+async function saveFollowDate(id){
+  const a = allAppointments.find(x => x.id === id);
+  const v = document.getElementById('modal-follow').value;
+  if(!v){ showToast('اختار التاريخ','error'); return; }
+  const { error } = await sb.from('appointments').update({preferred_date: v}).eq('id',id);
+  if(error){ showToast('خطأ: ' + error.message,'error'); return; }
+  if(a && a.follow_up_of) await sb.from('appointments').update({next_visit_date: v}).eq('id', a.follow_up_of);
+  closeModal();
+  showToast('تم تعديل موعد المتابعة ✓','success');
+  loadAppointments();
+}
+
 async function markEntered(id){
   const appt = allAppointments.find(a=>a.id===id);
   if(!appt) return;
-  await updateStatus(id,'entered');
+   await updateStatus(id,'entered', appt.status==='followup' ? {preferred_date:new Date().toISOString().split('T')[0]} : {});
   // Show patient details in modal automatically (for dr to see)
   openModal(id, true);
 }
@@ -482,7 +508,20 @@ function openModal(id, autoSend=false){
       <textarea class="notes-textarea" id="modal-notes" placeholder="أضف ملاحظات...">${a.assistant_notes||''}</textarea>
       <button class="action-btn ab-confirm" style="width:100%;padding:10px;font-size:13px;" onclick="saveNotes('${a.id}')">حفظ الملاحظات</button>`;
   }
-
+    const nextSection = a.next_visit_date
+    ? `<div class="pay-box" style="background:#e3f0ff;border-color:#90caf9;">
+         <div class="notes-label" style="margin:0;">📅 الزيارة القادمة: ${new Date(a.next_visit_date+'T00:00:00').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+       </div>` : '';
+    let followSection = '';
+  if(a.status === 'followup'){
+    followSection = `<div class="pay-box" style="background:#fff3e0;border-color:#ffcc80;">
+      <div class="notes-label">🔁 موعد المتابعة</div>
+      <div style="display:flex;gap:8px;">
+        <input type="date" class="pay-input" id="modal-follow" value="${a.preferred_date}"/>
+        <button class="action-btn ab-confirm" style="padding:10px 18px;" onclick="saveFollowDate('${a.id}')">تعديل</button>
+      </div>
+    </div>`;
+  }
   document.getElementById('modal-body').innerHTML=`
     <div class="info-grid">
       <div class="info-item"><div class="info-label">الاسم</div><div class="info-value">${a.patient_name}</div></div>
@@ -494,9 +533,11 @@ function openModal(id, autoSend=false){
       <div class="info-label">الشكوى الطبية</div>
       <div class="complaint-text">${a.complaint}</div>
     </div>
+    ${followSection}
     ${paySection}
     ${notesSection}
     ${rxSection}
+    ${nextSection}
   `;
   document.getElementById('patient-modal').classList.add('open');
 }
@@ -518,12 +559,80 @@ async function saveNotes(id){
   const raw = document.getElementById('modal-pay').value.trim();
   const amt = raw === '' ? null : Number(raw);
   if(amt !== null && (isNaN(amt) || amt < 0)){ showToast('اكتب مبلغ صحيح','error'); return; }
-  const { error } = await sb.from('appointments').update({
+
+  const upd = {
     amount_paid: amt,
     paid_at: amt === null ? null : (a && a.paid_at) || new Date().toISOString()
-  }).eq('id', id);
-  if(error){ showToast('خطأ في حفظ المبلغ','error'); console.error(error); return; }
-  showToast('تم تسجيل المبلغ ✓','success');
+  };
+
+  // مؤكد أو متابعة → يتحول لـ "دخل" عند الحفظ
+  const moveIn = a && (a.status === 'confirmed' || a.status === 'followup');
+  if(moveIn){
+    upd.status = 'entered';
+    upd.entered_at = new Date().toISOString();
+    if(a.status === 'followup') upd.preferred_date = new Date().toISOString().split('T')[0];
+  }
+
+  const { error } = await sb.from('appointments').update(upd).eq('id', id);
+  if(error){ showToast('خطأ: ' + error.message,'error'); console.error(error); return; }
+
+  showToast(moveIn ? 'تم الحفظ وإدخال المريض للدكتور ✓' : 'تم تسجيل المبلغ ✓','success');
+  if(moveIn) closeModal();
+  loadAppointments();
+}
+// ── إضافة مريض بدون حجز ──
+function openAddModal(){
+  document.getElementById('modal-name').textContent = 'إضافة مريض (بدون حجز)';
+  const f = (label, id, ph, type='text') => `
+    <div class="notes-label">${label}</div>
+    <input class="pay-input" style="width:100%;margin-bottom:14px;" type="${type}" id="${id}" placeholder="${ph}"/>`;
+  document.getElementById('modal-body').innerHTML = `
+    ${f('الاسم *','add-name','اسم المريض')}
+    ${f('رقم الهاتف','add-phone','01xxxxxxxxx','tel')}
+    <div class="notes-label">الشكوى (اختياري)</div>
+    <textarea class="notes-textarea" id="add-complaint" placeholder="اكتب الشكوى..."></textarea>
+    ${f('💰 المبلغ المدفوع (اختياري)','add-amount','مثال: 300','number')}
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:16px;cursor:pointer;">
+      <input type="checkbox" id="add-enter" checked> إدخاله للدكتور الآن
+    </label>
+    <button class="action-btn ab-enter" id="add-save-btn" style="width:100%;padding:12px;font-size:14px;" onclick="addWalkIn()">حفظ المريض</button>
+  `;
+  document.getElementById('patient-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('add-name').focus(), 100);
+}
+
+async function addWalkIn(){
+  const name = document.getElementById('add-name').value.trim();
+  if(!name){ showToast('اكتب اسم المريض','error'); return; }
+  const phone = document.getElementById('add-phone').value.trim();
+  const complaint = document.getElementById('add-complaint').value.trim();
+  const amtRaw = document.getElementById('add-amount').value.trim();
+  const amt = amtRaw === '' ? null : Number(amtRaw);
+  if(amt !== null && (isNaN(amt) || amt < 0)){ showToast('اكتب مبلغ صحيح','error'); return; }
+  const enterNow = document.getElementById('add-enter').checked;
+
+  const btn = document.getElementById('add-save-btn');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+
+  const now = new Date();
+  const row = {
+    patient_name: name,
+    patient_phone: phone || '-',
+    preferred_date: now.toISOString().split('T')[0],
+    preferred_time: now.toTimeString().slice(0,5),
+    complaint: complaint || 'زيارة مباشرة (بدون حجز)',
+    status: enterNow ? 'entered' : 'confirmed'
+  };
+  if(enterNow) row.entered_at = now.toISOString(); else row.confirmed_at = now.toISOString();
+  if(amt !== null){ row.amount_paid = amt; row.paid_at = now.toISOString(); }
+
+  const { error } = await sb.from('appointments').insert(row);
+  if(error){
+    btn.disabled = false; btn.textContent = 'حفظ المريض';
+    showToast('خطأ: ' + error.message, 'error'); console.error(error); return;
+  }
+  closeModal();
+  showToast(enterNow ? 'تمت الإضافة وإدخال المريض للدكتور ✓' : 'تمت إضافة المريض ✓', 'success');
   loadAppointments();
 }
 

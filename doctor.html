@@ -189,7 +189,7 @@ body{font-family:'Cairo',sans-serif;background:var(--off);color:#1e293b;directio
 .earn-table td{padding:12px 16px;font-size:14px;border-top:1px solid var(--gray-l);}
 .earn-table tfoot td{font-weight:800;background:var(--green-l);color:var(--green);}
 @media(max-width:768px){.earn-cards{grid-template-columns:1fr;}}
-
+.sb-followup{background:#fff3e0;color:var(--orange);}
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:13px 26px;border-radius:8px;font-size:14px;font-weight:600;z-index:9999;transition:transform .4s;box-shadow:0 8px 24px rgba(0,0,0,.25);}
 .toast.show{transform:translateX(-50%) translateY(0);}
@@ -500,6 +500,7 @@ function buildPatientCard(a){
     entered:'<span class="status-badge sb-entered">🔴 بالعيادة</span>',
     done:'<span class="status-badge sb-done">✅ اكتمل</span>',
     confirmed:'<span class="status-badge sb-confirmed">🔵 مؤكد</span>',
+    followup:'<span class="status-badge sb-followup">🔁 متابعة</span>',
   }[a.status] || '';
 
   // Notes from assistant
@@ -515,6 +516,7 @@ function buildPatientCard(a){
     rxSection = `<div class="rx-sent">
       <div class="rx-sent-header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 11l3 3L22 4"/></svg>الوصفة أُرسلت للمساعد</div>
       <div class="rx-sent-text">${a.prescription}</div>
+            ${a.next_visit_date?`<div style="margin-top:10px;font-size:14px;font-weight:700;color:var(--navy);">📅 الزيارة القادمة: ${fmtDateAr(a.next_visit_date)}</div>`:''}
       <div class="rx-sent-actions">
         <button class="rx-print-btn" onclick="printRx('${a.id}')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -541,6 +543,10 @@ function buildPatientCard(a){
         <button onclick="addMedication('${a.id}')">إضافة +</button>
       </div>
       <textarea class="rx-textarea" id="rx-${a.id}" placeholder="اكتب الوصفة الطبية والتعليمات للمريض...">${a._draftText||''}</textarea>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <label style="font-size:13px;font-weight:700;color:var(--green);">📅 موعد الزيارة القادمة</label>
+        <input type="date" id="next-${a.id}" value="${a._draftNext||''}" style="padding:9px 12px;border:1.5px solid #a5d6a7;border-radius:8px;font-family:'Cairo',sans-serif;font-size:14px;background:#fff;">
+      </div>
       <div class="rx-actions">
         <button class="btn-send-rx" onclick="sendRx('${a.id}')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -665,6 +671,7 @@ function addTemplateById(cardId, medId){
 async function sendRx(id){
   const ta = document.getElementById('rx-'+id);
   if(!ta || !ta.value.trim()){ showToast('اكتب الوصفة أولاً','error'); return; }
+  const nextVal = (document.getElementById('next-'+id)||{}).value || null;
   const btn = ta.parentElement.querySelector('.btn-send-rx');
   if(btn){ btn.disabled=true; btn.textContent='جاري الإرسال...'; }
 
@@ -672,26 +679,63 @@ async function sendRx(id){
     prescription: ta.value.trim(),
     prescription_sent_at: new Date().toISOString(),
     status: 'done',
-    done_at: new Date().toISOString()
+    done_at: new Date().toISOString(),
+    next_visit_date: nextVal
   }).eq('id',id);
 
   if(error){ showToast('خطأ في الإرسال','error'); if(btn){btn.disabled=false;btn.textContent='إرسال الوصفة ▸';} return; }
-  showToast('تم إرسال الوصفة للمساعد ✓','success');
+  const ok = await syncFollowUp(id, nextVal);
+  if(ok) showToast('تم إرسال الوصفة للمساعد ✓','success');
   expandedCards.add(id);
   loadData();
 }
 
 async function markDone(id){
-  const { error } = await sb.from('appointments').update({status:'done',done_at:new Date().toISOString()}).eq('id',id);
+  const nx = document.getElementById('next-'+id);
+  const nextVal = nx && nx.value ? nx.value : null;
+  const upd = {status:'done', done_at:new Date().toISOString()};
+  if(nextVal) upd.next_visit_date = nextVal;
+  const { error } = await sb.from('appointments').update(upd).eq('id',id);
   if(error){ showToast('خطأ','error'); return; }
-  showToast('تم إنهاء الجلسة ✓','success');
+  const ok = nextVal ? await syncFollowUp(id, nextVal) : true;
+  if(ok) showToast('تم إنهاء الجلسة ✓','success');
   loadData();
+}
+// ينشئ/يعدّل/يحذف حجز المتابعة المرتبط بالزيارة
+async function syncFollowUp(id, dateStr){
+  const a = allData.find(x => String(x.id) === String(id));
+  if(!a) return true;
+
+  const { data: ex, error: exErr } = await sb.from('appointments').select('id')
+    .eq('follow_up_of', String(id)).eq('status','followup');
+  if(exErr){ showToast('خطأ: ' + exErr.message,'error'); console.error(exErr); return false; }
+
+  if(!dateStr){
+    if(ex && ex.length) await sb.from('appointments').delete().in('id', ex.map(r => r.id));
+    return true;
+  }
+  if(ex && ex.length){
+    const { error } = await sb.from('appointments').update({preferred_date: dateStr}).eq('id', ex[0].id);
+    if(error){ showToast('خطأ: ' + error.message,'error'); return false; }
+    return true;
+  }
+  const { error } = await sb.from('appointments').insert({
+    patient_name: a.patient_name,
+    patient_phone: a.patient_phone,
+    preferred_date: dateStr,
+    preferred_time: null,
+    complaint: 'متابعة — ' + (a.complaint || ''),
+    status: 'followup',
+    follow_up_of: String(id)
+  });
+  if(error){ showToast('تعذر حجز المتابعة: ' + error.message,'error'); console.error(error); return false; }
+  return true;
 }
 
 function editRx(id){
   // Re-render will show the composer
   const appt = allData.find(a=>a.id===id);
-  if(appt){ appt._draftText = appt.prescription||''; appt.prescription=null; appt.status='entered'; }
+  if(appt){ appt._draftText = appt.prescription||''; appt.prescription=null; appt.status='entered'; appt._draftNext = appt.next_visit_date || '';}
   expandedCards.add(id);
   renderList();
 }
@@ -710,7 +754,7 @@ function openPrint(name, text, dateIso, consultIso){
     yy: String(d.getFullYear()).slice(2)
   };
   const cd = document.getElementById('pf-cd');
-  if(!cd.dataset.touched) cd.value = consultIso ? new Date(consultIso).toLocaleDateString('ar-EG',{weekday:'long'}) : '';
+  if(!cd.dataset.touched) cd.value = consultIso ? fmtConsult(consultIso) : '';
   document.getElementById('rx-print-overlay').classList.add('open');
   refreshSheet();
 }
@@ -718,7 +762,7 @@ function openPrint(name, text, dateIso, consultIso){
 function printRx(id){
   const a = allData.find(x => String(x.id) === String(id));
   if(!a || !a.prescription){ showToast('لا توجد وصفة لطباعتها','error'); return; }
-  openPrint(a.patient_name, a.prescription, a.prescription_sent_at || a.done_at, a.preferred_date);
+  openPrint(a.patient_name, a.prescription, a.prescription_sent_at || a.done_at, a.next_visit_date);
 }
 
 // طباعة من الصندوق قبل الإرسال
@@ -726,7 +770,8 @@ function printDraft(id){
   const a = allData.find(x => String(x.id) === String(id));
   const ta = document.getElementById('rx-'+id);
   if(!a || !ta || !ta.value.trim()){ showToast('اكتب الوصفة أولاً','error'); return; }
-  openPrint(a.patient_name, ta.value.trim(), null, a.preferred_date);
+  const nx = document.getElementById('next-'+id);
+  openPrint(a.patient_name, ta.value.trim(), null, nx && nx.value ? nx.value : null);
 }
 
 function refreshSheet(){
@@ -825,6 +870,12 @@ function renderEarnings(){
     : `<div class="empty-state"><div class="empty-title">لا توجد مدفوعات في هذه الفترة</div></div>`}
   `;
 }
+const fmtDateAr = iso => new Date(iso+'T00:00:00').toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const fmtConsult = iso => {
+  const d = new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('ar-EG',{weekday:'long'}) + ' ' +
+         String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+};
 // Notification for new patient entering
 function showNotif(appt){
   document.getElementById('notif-title').textContent = `🔴 مريض جديد دخل العيادة`;
