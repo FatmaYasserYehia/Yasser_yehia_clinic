@@ -149,6 +149,13 @@ tr:hover td{background:#fafbfc;}
 .pay-input{flex:1;padding:10px 12px;border:1.5px solid #a5d6a7;border-radius:8px;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;outline:none;background:#fff;}
 .pay-input:focus{border-color:var(--green);}
 .status-followup{background:#fff3e0;color:var(--orange);}
+.hist-box{background:#f8fafc;border:1.5px solid var(--gray-l);border-radius:10px;padding:14px 16px;margin-bottom:20px;}
+.hist-box summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--navy);}
+.hist-item{border-top:1px dashed var(--gray-l);margin-top:12px;padding-top:12px;}
+.hist-date{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:6px;}
+.hist-lbl{font-size:11px;font-weight:700;color:var(--gray);margin-top:8px;}
+.hist-txt{font-size:14px;line-height:1.8;white-space:pre-wrap;}
+.hist-rx{background:var(--green-l);border-radius:8px;padding:10px 12px;}
 /* TOAST */
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;z-index:9999;transition:transform .4s;box-shadow:0 8px 24px rgba(0,0,0,.2);}
 .toast.show{transform:translateX(-50%) translateY(0);}
@@ -408,7 +415,7 @@ function renderTable(){
     const date = new Date(a.preferred_date).toLocaleDateString('ar-EG',{weekday:'short',month:'short',day:'numeric'});
     const actions = buildActions(a);
     return `<tr>
-      <td><div class="patient-name">${a.patient_name}</div><div class="patient-phone">${a.patient_phone}</div></td>
+      <td><div class="patient-name">${a.patient_name} ${a.follow_up_of?'<span class="status-badge status-followup" style="margin-right:6px;">🔁 متابعة</span>':''}</div><div class="patient-phone">${a.patient_phone}</div></td>
       <td>${date}${a.preferred_time?'<br><small style="color:var(--gray)">'+a.preferred_time+'</small>':''}</td>
       <td style="max-width:200px;font-size:13px;color:var(--gray);">${a.complaint.slice(0,60)}${a.complaint.length>60?'...':''}</td>
       <td>${statusMap[a.status]||a.status}</td>
@@ -533,6 +540,7 @@ function openModal(id, autoSend=false){
       <div class="info-label">الشكوى الطبية</div>
       <div class="complaint-text">${a.complaint}</div>
     </div>
+    ${buildHistory(a, allAppointments)}
     ${followSection}
     ${paySection}
     ${notesSection}
@@ -634,6 +642,35 @@ async function addWalkIn(){
   closeModal();
   showToast(enterNow ? 'تمت الإضافة وإدخال المريض للدكتور ✓' : 'تمت إضافة المريض ✓', 'success');
   loadAppointments();
+}
+function buildHistory(a, list){
+  const real = p => (p && p !== '-') ? p : null;
+  const ph = real(a.patient_phone);
+  const t = x => new Date(x.entered_at || x.done_at || x.preferred_date).getTime();
+  const fmt = d => new Date(d).toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  const past = list.filter(x =>
+    String(x.id) !== String(a.id) &&
+    x.status !== 'followup' && x.status !== 'cancelled' &&
+    (x.prescription || x.status === 'done') &&
+    t(x) < t(a) &&
+    (String(x.id) === String(a.follow_up_of) || String(x.follow_up_of) === String(a.id) ||
+      (ph ? x.patient_phone === ph : (!real(x.patient_phone) && x.patient_name === a.patient_name)))
+  ).sort((x,y) => t(y) - t(x));
+
+  if(!past.length) return '';
+  const items = past.map(x => `
+    <div class="hist-item">
+      <div class="hist-date">📅 ${fmt(x.entered_at || x.preferred_date)}</div>
+      <div class="hist-lbl">الشكوى</div><div class="hist-txt">${escapeHtml(x.complaint||'')}</div>
+      ${x.assistant_notes?`<div class="hist-lbl">ملاحظات المساعد</div><div class="hist-txt">${escapeHtml(x.assistant_notes)}</div>`:''}
+      ${x.prescription?`<div class="hist-lbl">الوصفة</div><div class="hist-txt hist-rx">${escapeHtml(x.prescription)}</div>`:''}
+      ${x.next_visit_date?`<div class="hist-lbl">الزيارة القادمة</div><div class="hist-txt">${fmt(x.next_visit_date+'T00:00:00')}</div>`:''}
+    </div>`).join('');
+  return `<details class="hist-box" ${a.follow_up_of?'open':''}><summary>📋 سجل الزيارات السابقة (${past.length})</summary>${items}</details>`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 function showToast(msg, type=''){
